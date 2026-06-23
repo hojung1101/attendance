@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출결 관리 시스템</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#f2f3f3;color:#16191f}
+.top-nav{background:#232f3e;color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}
+.top-nav h2{font-size:18px}
+.tabs{display:flex;gap:4px}
+.tab{padding:8px 20px;border-radius:6px 6px 0 0;cursor:pointer;font-size:14px;font-weight:600;border:none;color:#fff;background:rgba(255,255,255,.1)}
+.tab.active{background:#f2f3f3;color:#16191f}
+.tab:hover:not(.active){background:rgba(255,255,255,.2)}
+.wrap{max-width:1100px;margin:0 auto;padding:24px}
+.hide{display:none!important}
+.box{background:#fff;border:1px solid #d5dbdb;border-radius:12px;margin-bottom:20px}
+.box-h{padding:14px 20px;border-bottom:1px solid #eaeded;font-size:15px;font-weight:700}
+.box-b{padding:20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.field .err{font-size:12px;color:#d13212;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="top-nav">
+<h2>출결 관리 시스템</h2>
+<div class="tabs">
+<button class="tab active" onclick="go('stu')">🙋 훈련생</button>
+<button class="tab" onclick="go('adm')">👨‍💼 관리자</button>
+</div>
+</div>
+<!-- 훈련생 -->
+<div id="stu" class="wrap">
+<h2 style="margin-bottom:6px">출결 요청</h2>
+<p style="font-size:14px;color:#5f6b7a;margin-bottom:20px">휴가, 질병, 결석, 조퇴, 지각 등 출결 관련 요청을 신청할 수 있습니다.</p>
+<div class="box">
+<div class="box-h">출결 신청서</div>
+<div class="box-b">
+<div id="alert" style="display:none;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:14px;background:#f2fcf3;border:1px solid #29a36e;color:#1d8102">✓ 신청 완료! 실시간으로 관리자에게 전달됩니다.</div>
+<form id="frm" onsubmit="submit(event)">
+<div class="field"><label>이름</label><input id="f-name" style="padding:8px 12px;border:2px solid #7d8998;border-radius:8px;font-size:14px;width:200px;outline:none" placeholder="이름 입력"><div class="err" id="e-name"></div></div>
+<div class="field"><label>출결 유형</label><select id="f-type" style="padding:8px 12px;border:2px solid #7d8998;border-radius:8px;font-size:14px;width:200px;outline:none"><option value="">선택</option><option>휴가</option><option>질병</option><option>결석</option><option>조퇴</option><option>지각</option></select><div class="err" id="e-type"></div></div>
+<div style="display:flex;gap:16px;flex-wrap:wrap">
+<div class="field" style="flex:1;min-width:160px"><label>시작일</label><input type="date" id="f-sd" style="padding:8px 12px;border:2px solid #7d8998;border-radius:8px;font-size:14px;width:100%;outline:none"><div class="err" id="e-sd"></div></div>
+<div class="field" style="flex:1;min-width:160px"><label>종료일</label><input type="date" id="f-ed" style="padding:8px 12px;border:2px solid #7d8998;border-radius:8px;font-size:14px;width:100%;outline:none"><div class="err" id="e-ed"></div></div>
+</div>
+<div class="field"><label>기간 구분</label><div style="display:flex;gap:16px;margin-top:4px"><label style="cursor:pointer"><input type="radio" name="dur" value="종일" checked> 종일</label><label style="cursor:pointer"><input type="radio" name="dur" value="오전 반일"> 오전 반일</label><label style="cursor:pointer"><input type="radio" name="dur" value="오후 반일"> 오후 반일</label></div></div>
+<div class="field"><label>사유 (5자 이상)</label><textarea id="f-reason" style="width:100%;padding:10px 12px;border:2px solid #7d8998;border-radius:8px;font-size:14px;min-height:70px;resize:vertical;font-family:inherit;outline:none" placeholder="사유 입력"></textarea><div class="err" id="e-reason"></div></div>
+<div style="display:flex;justify-content:flex-end;gap:10px;padding-top:12px;border-top:1px solid #eaeded">
+<button type="button" onclick="document.getElementById('frm').reset()" style="padding:8px 20px;border-radius:8px;border:1px solid #0972d3;background:#fff;color:#0972d3;font-weight:700;cursor:pointer">취소</button>
+<button type="submit" style="padding:8px 20px;border-radius:8px;border:none;background:#0972d3;color:#fff;font-weight:700;cursor:pointer">신청하기</button>
+</div>
+</form>
+</div>
+</div>
+<div class="box">
+<div class="box-h">신청 내역 <span id="cnt1" style="font-weight:400;color:#5f6b7a">(0)</span> <span style="font-size:11px;color:#1d8102">● 실시간</span></div>
+<div class="box-b" style="padding:0;overflow-x:auto">
+<table id="tbl1" style="width:100%;border-collapse:collapse;font-size:13px">
+<thead style="background:#fafafa"><tr><th>이름</th><th>유형</th><th>시작일</th><th>종료일</th><th>기간</th><th>사유</th><th>상태</th><th>신청일시</th></tr></thead>
+<tbody id="tb1"><tr><td colspan="8" style="text-align:center;padding:30px;color:#5f6b7a">내역 없음</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 관리자 -->
+<div id="adm" class="wrap hide">
+<h2 style="margin-bottom:6px">출결 신청 내역 관리</h2>
+<p style="font-size:14px;color:#5f6b7a;margin-bottom:20px">훈련생의 출결 요청을 확인하고 승인/반려 처리합니다.</p>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+<div style="background:#fff;border-radius:10px;padding:16px;text-align:center;border:1px solid #d5dbdb"><div id="st" style="font-size:1.8rem;font-weight:700">0</div><div style="font-size:.8rem;color:#5f6b7a">전체</div></div>
+<div style="background:#fff;border-radius:10px;padding:16px;text-align:center;border:1px solid #d5dbdb"><div id="sp" style="font-size:1.8rem;font-weight:700;color:#0972d3">0</div><div style="font-size:.8rem;color:#5f6b7a">대기중</div></div>
+<div style="background:#fff;border-radius:10px;padding:16px;text-align:center;border:1px solid #d5dbdb"><div id="sa" style="font-size:1.8rem;font-weight:700;color:#1d8102">0</div><div style="font-size:.8rem;color:#5f6b7a">승인</div></div>
+<div style="background:#fff;border-radius:10px;padding:16px;text-align:center;border:1px solid #d5dbdb"><div id="sr" style="font-size:1.8rem;font-weight:700;color:#d13212">0</div><div style="font-size:.8rem;color:#5f6b7a">반려</div></div>
+</div>
+<div class="box">
+<div class="box-h">전체 내역 <span id="cnt2" style="font-weight:400;color:#5f6b7a">(0)</span></div>
+<div class="box-b" style="padding:0;overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+<thead style="background:#fafafa"><tr><th>No</th><th>이름</th><th>유형</th><th>시작일</th><th>종료일</th><th>기간</th><th>사유</th><th>상태</th><th>신청일시</th><th>처리</th></tr></thead>
+<tbody id="tb2"><tr><td colspan="10" style="text-align:center;padding:30px;color:#5f6b7a">내역 없음</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- 모달 -->
+<div id="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:999;justify-content:center;align-items:center" onclick="if(event.target===this)this.style.display='none'">
+<div style="background:#fff;border-radius:12px;padding:28px;max-width:480px;width:90%">
+<h3 id="mt" style="margin-bottom:16px;font-size:17px"></h3>
+<div id="mb"></div>
+<div style="margin-top:20px;display:flex;justify-content:flex-end;gap:8px">
+<button id="ba" onclick="act('승인')" style="padding:8px 20px;border-radius:8px;border:none;background:#1d8102;color:#fff;font-weight:700;cursor:pointer">✓ 승인</button>
+<button id="br" onclick="act('반려')" style="padding:8px 20px;border-radius:8px;border:none;background:#d13212;color:#fff;font-weight:700;cursor:pointer">✗ 반려</button>
+<button onclick="document.getElementById('modal').style.display='none'" style="padding:8px 20px;border-radius:8px;border:1px solid #0972d3;background:#fff;color:#0972d3;font-weight:700;cursor:pointer">닫기</button>
+</div>
+</div>
+</div>
+<style>
+#tbl1 th,#tbl1 td,#tb2 th,#tb2 td,table th,table td{padding:10px 12px;text-align:left;border-bottom:1px solid #eaeded}
+thead th{font-size:11px;font-weight:700;white-space:nowrap}
+tbody tr:nth-child(even) td{background:#fafafa}
+tbody tr:hover td{background:#f0f5ff}
+.bg{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.bg-p{background:#f0f5ff;color:#0972d3;border:1px solid #0972d3}
+.bg-a{background:#f2fcf3;color:#1d8102;border:1px solid #1d8102}
+.bg-r{background:#fdf3f1;color:#d13212;border:1px solid #d13212}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+// Firebase 설정
+const firebaseConfig = {
+    apiKey: "AIzaSyATXt16sHEofsjpsbRrlzO5F8qQQ7KYUGg",
+    authDomain: "skku-attendance.firebaseapp.com",
+    databaseURL: "https://skku-attendance-default-rtdb.firebaseio.com",
+    projectId: "skku-attendance",
+    storageBucket: "skku-attendance.firebasestorage.app",
+    messagingSenderId: "922590789083",
+    appId: "1:922590789083:web:0c206407a89783eefdbbfe"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ref = db.ref('requests');
+
+let all = [];
+let selKey = null;
+
+// 실시간 리스너 - 누가 신청/변경하면 모든 사용자 화면이 자동 갱신
+ref.orderByChild('timestamp').on('value', snap => {
+    all = [];
+    snap.forEach(c => { all.unshift({key:c.key, ...c.val()}); });
+    render1();
+    render2();
+});
+
+// 탭 전환
+function go(t) {
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    if(t==='stu'){
+        document.getElementById('stu').classList.remove('hide');
+        document.getElementById('adm').classList.add('hide');
+        document.querySelectorAll('.tab')[0].classList.add('active');
+    } else {
+        document.getElementById('stu').classList.add('hide');
+        document.getElementById('adm').classList.remove('hide');
+        document.querySelectorAll('.tab')[1].classList.add('active');
+    }
+}
+// 신청 제출
+function submit(e) {
+    e.preventDefault();
+    document.querySelectorAll('.err').forEach(el=>el.textContent='');
+    const name=document.getElementById('f-name').value.trim();
+    const type=document.getElementById('f-type').value;
+    const sd=document.getElementById('f-sd').value;
+    const ed=document.getElementById('f-ed').value;
+    const dur=document.querySelector('input[name="dur"]:checked').value;
+    const reason=document.getElementById('f-reason').value.trim();
+    let ok=true;
+    if(!name){document.getElementById('e-name').textContent='이름 입력';ok=false;}
+    if(!type){document.getElementById('e-type').textContent='유형 선택';ok=false;}
+    if(!sd){document.getElementById('e-sd').textContent='시작일 선택';ok=false;}
+    if(!ed){document.getElementById('e-ed').textContent='종료일 선택';ok=false;}
+    if(sd&&ed&&sd>ed){document.getElementById('e-ed').textContent='종료일 확인';ok=false;}
+    if(!reason||reason.length<5){document.getElementById('e-reason').textContent='5자 이상 입력';ok=false;}
+    if(!ok)return;
+
+    const now=new Date();
+    const ts=now.toLocaleDateString('ko-KR')+' '+now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    ref.push({name,type,startDate:sd,endDate:ed,duration:dur,reason,status:'대기중',submittedAt:ts,timestamp:Date.now()});
+    document.getElementById('frm').reset();
+    const al=document.getElementById('alert');
+    al.style.display='block';
+    setTimeout(()=>al.style.display='none',3000);
+}
+
+// 훈련생 내역
+function render1(){
+    const tb=document.getElementById('tb1');
+    document.getElementById('cnt1').textContent=`(${all.length})`;
+    if(!all.length){tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:30px;color:#5f6b7a">내역 없음</td></tr>';return;}
+    tb.innerHTML=all.map(r=>{
+        let s=r.status==='승인'?'<span class="bg bg-a">✓ 승인완료</span>':r.status==='반려'?'<span class="bg bg-r">✗ 반려</span>':'<span class="bg bg-p">⏳ 대기중</span>';
+        return `<tr><td><b>${r.name}</b></td><td>${r.type}</td><td>${r.startDate}</td><td>${r.endDate}</td><td>${r.duration}</td><td>${r.reason}</td><td>${s}</td><td>${r.submittedAt}</td></tr>`;
+    }).join('');
+}
+
+// 관리자 내역
+function render2(){
+    document.getElementById('st').textContent=all.length;
+    document.getElementById('sp').textContent=all.filter(r=>r.status==='대기중').length;
+    document.getElementById('sa').textContent=all.filter(r=>r.status==='승인').length;
+    document.getElementById('sr').textContent=all.filter(r=>r.status==='반려').length;
+    document.getElementById('cnt2').textContent=`(${all.length})`;
+    const tb=document.getElementById('tb2');
+    if(!all.length){tb.innerHTML='<tr><td colspan="10" style="text-align:center;padding:30px;color:#5f6b7a">내역 없음</td></tr>';return;}
+    tb.innerHTML=all.map((r,i)=>{
+        let s=r.status==='승인'?'<span class="bg bg-a">승인</span>':r.status==='반려'?'<span class="bg bg-r">반려</span>':'<span class="bg bg-p">대기</span>';
+        let btn=r.status==='대기중'?`<button onclick="open2('${r.key}')" style="padding:4px 12px;font-size:12px;font-weight:600;border-radius:6px;cursor:pointer;border:none;background:#1d8102;color:#fff">처리</button>`:'<span style="color:#687078;font-size:12px">완료</span>';
+        return `<tr><td>${i+1}</td><td><b>${r.name}</b></td><td>${r.type}</td><td>${r.startDate}</td><td>${r.endDate}</td><td>${r.duration}</td><td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.reason}">${r.reason}</td><td>${s}</td><td>${r.submittedAt}</td><td>${btn}</td></tr>`;
+    }).join('');
+}
+
+// 모달
+function open2(key){
+    selKey=key;
+    const r=all.find(x=>x.key===key);
+    document.getElementById('mt').textContent=`${r.name} - ${r.type}`;
+    document.getElementById('mb').innerHTML=`<p><b>신청자:</b> ${r.name}</p><p><b>유형:</b> ${r.type}</p><p><b>기간:</b> ${r.startDate} ~ ${r.endDate} (${r.duration})</p><p><b>신청일:</b> ${r.submittedAt}</p><p style="margin-top:10px"><b>사유:</b></p><div style="margin-top:6px;padding:12px;background:#fafafa;border:1px solid #eaeded;border-radius:8px;font-size:14px;line-height:1.6">${r.reason}</div>`;
+    document.getElementById('modal').style.display='flex';
+}
+
+function act(action){
+    if(!selKey)return;
+    // Firebase에서 상태 변경 → 모든 사용자 화면에 실시간 반영
+    ref.child(selKey).update({status:action});
+    document.getElementById('modal').style.display='none';
+}
+</script>
+</body>
+</html>
